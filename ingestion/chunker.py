@@ -18,13 +18,13 @@ logger = logging.getLogger(__name__)
 
 # Import flexible providers
 try:
-    from ..agent.providers import get_embedding_client, get_ingestion_model
+    from ..agent.providers import get_embedding_client, get_ingestion_model, get_ingestion_model_name
 except ImportError:
     # For direct execution or testing
     import sys
     import os
     sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-    from agent.providers import get_embedding_client, get_ingestion_model
+    from agent.providers import get_embedding_client, get_ingestion_model, get_ingestion_model_name
 
 # Initialize clients with flexible providers
 embedding_client = get_embedding_client()
@@ -223,12 +223,13 @@ class SemanticChunker:
             {section}
             """
             
-            # Use Pydantic AI for LLM calls
-            from pydantic_ai import Agent
-            temp_agent = Agent(self.model)
-            
-            response = await temp_agent.run(prompt)
-            result = response.data
+            # Plain OpenAI-compatible chat call (pydantic-ai removed from rig)
+            response = await self.model.chat.completions.create(
+                model=get_ingestion_model_name(),
+                messages=[{"role": "user", "content": prompt}],
+                temperature=0,
+            )
+            result = response.choices[0].message.content
             chunks = [chunk.strip() for chunk in result.split("---CHUNK---")]
             
             # Validate chunks
