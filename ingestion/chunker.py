@@ -2,9 +2,12 @@
 Semantic chunking implementation for intelligent document splitting.
 """
 
+import json
 import os
 import re
 import logging
+
+from pydantic import BaseModel
 from typing import List, Dict, Any, Optional, Tuple
 from dataclasses import dataclass
 import asyncio
@@ -15,6 +18,13 @@ from dotenv import load_dotenv
 load_dotenv()
 
 logger = logging.getLogger(__name__)
+
+
+class ChunkSplitResult(BaseModel):
+    """Typed contract for the LLM chunk-boundary call (replaces pydantic-ai output_type)."""
+
+    chunks: List[str]
+
 
 # Import flexible providers
 try:
@@ -217,20 +227,32 @@ class SemanticChunker:
             3. Maintain context and readability
             4. Not exceed {self.config.max_chunk_size} characters
             
-            Return only the split text with "---CHUNK---" as separator between chunks.
+            Return a JSON object: {{"chunks": ["chunk1", "chunk2", ...]}} — each chunk
+            is one string, no separators, no commentary.
             
             Text to split:
             {section}
             """
             
-            # Plain OpenAI-compatible chat call (pydantic-ai removed from rig)
+            # Plain chat call with JSON-schema output (pydantic-ai removed from rig):
+            # typed contract preserved — model must return {"chunks": [...]},
+            # validated against the pydantic model below on OpenAI-compatible endpoints
+            # (llama.cpp/llama-swap/vLLM enforce json_schema natively).
             response = await self.model.chat.completions.create(
                 model=get_ingestion_model_name(),
                 messages=[{"role": "user", "content": prompt}],
                 temperature=0,
+                response_format={
+                    "type": "json_schema",
+                    "json_schema": {
+                        "name": "semantic_chunks",
+                        "strict": True,
+                        "schema": ChunkSplitResult.model_json_schema(),
+                    },
+                },
             )
-            result = response.choices[0].message.content
-            chunks = [chunk.strip() for chunk in result.split("---CHUNK---")]
+            payload = json.loads(response.choices[0].message.content)
+            chunks = [chunk.strip() for chunk in ChunkSplitResult.model_validate(payload).chunks]
             
             # Validate chunks
             valid_chunks = []
