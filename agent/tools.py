@@ -11,20 +11,20 @@ import asyncio
 from pydantic import BaseModel, Field
 from dotenv import load_dotenv
 
-from .db_utils import (
+from agent.db_utils import (
     vector_search,
     hybrid_search,
     get_document,
     list_documents,
     get_document_chunks
 )
-from .graph_utils import (
+from agent.graph_utils import (
     search_knowledge_graph,
     get_entity_relationships,
     graph_client
 )
-from .models import ChunkResult, GraphSearchResult, DocumentMetadata
-from .providers import get_embedding_client, get_embedding_model
+from agent.models import ChunkResult, GraphSearchResult, DocumentMetadata
+from agent.providers import get_embedding_client, get_embedding_model
 
 # Load environment variables
 load_dotenv()

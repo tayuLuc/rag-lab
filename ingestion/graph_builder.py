@@ -4,19 +4,18 @@ Knowledge graph builder for extracting entities and relationships.
 
 import os
 import logging
-from typing import List, Dict, Any, Optional, Set, Tuple
+from typing import List, Dict, Any, Optional
 from datetime import datetime, timezone
 import asyncio
 import re
 
-from graphiti_core import Graphiti
 from dotenv import load_dotenv
 
-from .chunker import DocumentChunk
+from ingestion.chunker import DocumentChunk
 
 # Import graph utilities
 try:
-    from ..agent.graph_utils import GraphitiClient
+    from agent.graph_utils import GraphitiClient
 except ImportError:
     # For direct execution or testing
     import sys
@@ -408,7 +407,7 @@ def create_graph_builder() -> GraphBuilder:
 # Example usage
 async def main():
     """Example usage of the graph builder."""
-    from .chunker import ChunkingConfig, create_chunker
+    from ingestion.chunker import ChunkingConfig, create_chunker
     
     # Create chunker and graph builder
     config = ChunkingConfig(chunk_size=300, use_semantic_splitting=False)

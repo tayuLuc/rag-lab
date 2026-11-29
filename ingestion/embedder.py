@@ -2,27 +2,17 @@
 Document embedding generation for vector search.
 """
 
-import os
 import asyncio
 import logging
-from typing import List, Dict, Any, Optional, Tuple
+from typing import List, Dict, Optional
 from datetime import datetime
-import json
 
 from openai import RateLimitError, APIError
 from dotenv import load_dotenv
 
-from .chunker import DocumentChunk
+from ingestion.chunker import DocumentChunk
 
-# Import flexible providers
-try:
-    from ..agent.providers import get_embedding_client, get_embedding_model
-except ImportError:
-    # For direct execution or testing
-    import sys
-    import os
-    sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-    from agent.providers import get_embedding_client, get_embedding_model
+from agent.providers import get_embedding_client, get_embedding_model
 
 # Load environment variables
 load_dotenv()
@@ -374,7 +364,7 @@ def create_embedder(
 # Example usage
 async def main():
     """Example usage of the embedder."""
-    from .chunker import ChunkingConfig, create_chunker
+    from ingestion.chunker import ChunkingConfig, create_chunker
     
     # Create chunker and embedder
     config = ChunkingConfig(chunk_size=200, use_semantic_splitting=False)

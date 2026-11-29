@@ -9,9 +9,7 @@ import json
 import asyncio
 import aiohttp
 import argparse
-import os
 from typing import Dict, Any, List
-from datetime import datetime
 import sys
 
 # ANSI color codes for better formatting

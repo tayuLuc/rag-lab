@@ -3,7 +3,6 @@ FastAPI endpoints for the agentic RAG system.
 """
 
 import os
-import asyncio
 import json
 import logging
 from contextlib import asynccontextmanager
@@ -11,7 +10,7 @@ from typing import Dict, Any, List, Optional
 from datetime import datetime
 import uuid
 
-from fastapi import FastAPI, HTTPException, Request, Depends
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import StreamingResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
@@ -34,7 +33,6 @@ from .models import (
     ChatResponse,
     SearchRequest,
     SearchResponse,
-    StreamDelta,
     ErrorResponse,
     HealthStatus,
     ToolCall
@@ -58,13 +56,13 @@ logger = logging.getLogger(__name__)
 # Application configuration
 APP_ENV = os.getenv("APP_ENV", "development")
 APP_HOST = os.getenv("APP_HOST", "0.0.0.0")
-APP_PORT = int(os.getenv("APP_PORT", 8000))
+APP_PORT = int(os.getenv("APP_PORT", 8058))
 LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO")
 
 # Configure logging
 logging.basicConfig(
     level=getattr(logging, LOG_LEVEL.upper()),
-    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+    format="%(asctime)s - %(name)s - %(filename)s:%(lineno)d - %(levelname)s - %(message)s"
 )
 
 # Set debug level for our module during development
@@ -452,9 +450,11 @@ async def chat_stream(request: ChatRequest):
                 full_response = ""
                 
                 # Stream using agent.iter() pattern
+                logger.debug(f'full_prompt: {full_prompt}')
                 async with rag_agent.iter(full_prompt, deps=deps) as run:
                     async for node in run:
                         if rag_agent.is_model_request_node(node):
+                            logger.debug(f'ctx: {run.ctx}')
                             # Stream tokens from the model
                             async with node.stream(run.ctx) as request_stream:
                                 async for event in request_stream:
@@ -500,7 +500,7 @@ async def chat_stream(request: ChatRequest):
                 yield f"data: {json.dumps({'type': 'end'})}\n\n"
                 
             except Exception as e:
-                logger.error(f"Stream error: {e}")
+                logger.error(f"Stream error: {e}", exc_info=True)
                 error_chunk = {
                     "type": "error",
                     "content": f"Stream error: {str(e)}"
