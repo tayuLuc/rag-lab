@@ -195,3 +195,5 @@ secrets/
 *.key
 *.pem
 *.crt
+# bare-worktree layout (bw.sh)
+.worktrees/
